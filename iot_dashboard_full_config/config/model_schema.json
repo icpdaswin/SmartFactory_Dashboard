@@ -1,0 +1,44 @@
+{
+  "model_name": "MotorPdM_Model",
+  "input_features": [
+    {
+      "name": "Vibration_X",
+      "source": "Motor_A.Vibration_X",
+      "type": "float"
+    },
+    {
+      "name": "Temperature",
+      "source": "Motor_A.Temperature",
+      "type": "float"
+    },
+    {
+      "name": "Current_RMS",
+      "source": "Motor_A.Current_RMS",
+      "type": "float"
+    }
+  ],
+  "output_labels": [
+    {
+      "name": "Health_Status",
+      "values": [
+        "Normal",
+        "Warning",
+        "Fault"
+      ]
+    },
+    {
+      "name": "Confidence",
+      "range": [
+        0,
+        100
+      ]
+    },
+    {
+      "name": "RUL_Days",
+      "range": [
+        0,
+        90
+      ]
+    }
+  ]
+}

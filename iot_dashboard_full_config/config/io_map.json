@@ -1,0 +1,72 @@
+{
+  "devices": [
+    {
+      "id": "Motor_A",
+      "name": "Main Motor",
+      "protocol": "modbus",
+      "ip": "192.168.0.10",
+      "port": 502,
+      "unit_id": 1,
+      "registers": [
+        {
+          "name": "Vibration_X",
+          "address": 40001,
+          "type": "float32",
+          "function": 3,
+          "scale": 1.0,
+          "description": "Motor X-axis vibration"
+        },
+        {
+          "name": "Temperature",
+          "address": 40003,
+          "type": "float32",
+          "function": 3,
+          "scale": 0.1,
+          "description": "Motor temperature (°C)"
+        },
+        {
+          "name": "Current_RMS",
+          "address": 40005,
+          "type": "float32",
+          "function": 3,
+          "scale": 0.01,
+          "description": "Motor current (A)"
+        }
+      ]
+    },
+    {
+      "id": "Compressor_1",
+      "protocol": "mqtt",
+      "topic": "factory/compressor/data",
+      "variables": [
+        {
+          "name": "Pressure",
+          "unit": "bar",
+          "scale": 0.01
+        },
+        {
+          "name": "Temp",
+          "unit": "°C",
+          "scale": 0.1
+        }
+      ]
+    },
+    {
+      "id": "Pump_A",
+      "protocol": "opcua",
+      "endpoint": "opc.tcp://192.168.0.50:4840",
+      "nodes": [
+        {
+          "name": "FlowRate",
+          "node_id": "ns=2;i=2",
+          "unit": "L/min"
+        },
+        {
+          "name": "Temperature",
+          "node_id": "ns=2;i=3",
+          "unit": "°C"
+        }
+      ]
+    }
+  ]
+}

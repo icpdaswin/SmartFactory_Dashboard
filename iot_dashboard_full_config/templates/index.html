@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full" >
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Factory IoT Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+  <script>
+    // Apply saved theme early to avoid flash
+    (function(){
+      const t = localStorage.getItem('theme') || 'light';
+      if (t === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+</head>
+<body class="h-full bg-gray-100 dark:bg-gray-900 dark:text-gray-100 flex">
+  <!-- Sidebar -->
+  <aside class="w-64 bg-blue-700 dark:bg-blue-900 text-white p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-bold" data-i18n="dashboard_title">Smart Factory</h2>
+      <button id="themeToggle" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-2 py-1 rounded">🌙</button>
+    </div>
+
+    <select id="langSelect" class="bg-blue-600 text-white rounded px-2 py-1 mb-4 w-full">
+      <option value="zh_TW">繁中</option>
+      <option value="zh_CN">简中</option>
+      <option value="en">English</option>
+      <option value="ja">日本語</option>
+      <option value="es">Español</option>
+    </select>
+
+    <ul class="space-y-1">
+      <li><a href="#" onclick="showPage('dashboard')" data-i18n="dashboard" class="block py-2 hover:text-blue-200">Dashboard</a></li>
+      <li><a href="#" onclick="showPage('devices')" data-i18n="devices" class="block py-2 hover:text-blue-200">Devices</a></li>
+      <li><a href="#" onclick="showPage('detail')" data-i18n="detail" class="block py-2 hover:text-blue-200">Detail</a></li>
+      <li><a href="#" onclick="showPage('ai_diagnosis')" data-i18n="ai_diagnosis" class="block py-2 hover:text-blue-200">AI Diagnosis</a></li>
+      <li><a href="#" onclick="showPage('history')" data-i18n="history" class="block py-2 hover:text-blue-200">History</a></li>
+      <li><a href="#" onclick="showPage('alerts')" data-i18n="alerts" class="block py-2 hover:text-blue-200">Alerts</a></li>
+      <li><a href="#" onclick="showPage('settings')" data-i18n="settings" class="block py-2 hover:text-blue-200">Settings</a></li>
+      <li><a href="/logout" class="block py-2 hover:text-blue-200">Logout</a></li>
+    </ul>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-6 overflow-y-auto">
+    <!-- Dashboard -->
+    <section id="dashboard" class="hidden">
+      <h1 class="text-2xl font-bold mb-4" data-i18n="system_overview">System Overview</h1>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow text-center"><h3 data-i18n="online_devices" class="text-gray-500 dark:text-gray-400">Online Devices</h3><p id="dash_online" class="text-3xl font-bold text-blue-600">0</p></div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow text-center"><h3 data-i18n="avg_signal" class="text-gray-500 dark:text-gray-400">Average Signal</h3><p id="dash_signal" class="text-3xl font-bold text-green-600">0%</p></div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow text-center"><h3 data-i18n="avg_wifi" class="text-gray-500 dark:text-gray-400">Average Wi‑Fi Quality</h3><p id="dash_quality" class="text-3xl font-bold text-indigo-600">0%</p></div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow text-center"><h3 data-i18n="traffic" class="text-gray-500 dark:text-gray-400">Traffic</h3><p id="dash_traffic" class="text-3xl font-bold text-amber-600">0/0 GB</p></div>
+      </div>
+      <canvas id="chart_dashboard" height="120"></canvas>
+    </section>
+
+    <!-- Devices -->
+    <section id="devices" class="hidden">
+      <h1 data-i18n="devices" class="text-2xl font-bold mb-4">Devices</h1>
+      <table class="w-full bg-white dark:bg-gray-800 shadow rounded">
+        <thead class="bg-gray-200 dark:bg-gray-700">
+          <tr>
+            <th>No</th><th data-i18n="name">Name</th><th data-i18n="ip_address">IP</th><th>Wi‑Fi</th><th>Signal</th><th>Up</th><th>Down</th>
+          </tr>
+        </thead>
+        <tbody id="device_table"></tbody>
+      </table>
+    </section>
+
+    <!-- Detail -->
+    <section id="detail" class="hidden">
+      <h1 id="detail_title" class="text-2xl font-bold mb-2" data-i18n="detail">Device Detail</h1>
+      <p id="detail_ip" class="text-gray-600 dark:text-gray-300 mb-4"></p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow"><canvas id="chart_updown"></canvas></div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow"><canvas id="chart_sources"></canvas></div>
+      </div>
+    </section>
+
+    <!-- AI Diagnosis -->
+    <section id="ai_diagnosis" class="hidden">
+      <h1 class="text-2xl font-bold mb-4" data-i18n="ai_diagnosis">AI Diagnosis</h1>
+      <canvas id="fftChart" height="120"></canvas>
+      <div id="ai_result" class="mt-4 text-xl font-semibold text-center"></div>
+      <button onclick="loadAI()" class="mt-4 px-3 py-1 rounded bg-amber-600 text-white">⟲ Refresh</button>
+    </section>
+
+    <!-- History -->
+    <section id="history" class="hidden">
+      <h1 data-i18n="history" class="text-2xl font-bold mb-4">History</h1>
+      <div class="flex flex-wrap gap-2 items-end">
+        <input id="deviceSelect" placeholder="Device name" class="border dark:border-gray-700 dark:bg-gray-800 p-2 rounded" value="Motor-A">
+        <input type="date" id="startDate" class="border dark:border-gray-700 dark:bg-gray-800 p-2 rounded">
+        <input type="date" id="endDate" class="border dark:border-gray-700 dark:bg-gray-800 p-2 rounded">
+        <button onclick="exportData('csv')" class="bg-blue-500 text-white px-3 py-1 rounded">📤 CSV</button>
+        <button onclick="exportData('xlsx')" class="bg-green-600 text-white px-3 py-1 rounded">📤 XLSX</button>
+      </div>
+      <table class="w-full bg-white dark:bg-gray-800 shadow rounded mt-4" id="history_table"></table>
+    </section>
+
+    <!-- Alerts -->
+    <section id="alerts" class="hidden">
+      <h1 data-i18n="alerts" class="text-2xl font-bold mb-4">Alerts</h1>
+      <table class="w-full bg-white dark:bg-gray-800 shadow rounded">
+        <thead class="bg-red-200 dark:bg-red-800"><tr><th>Time</th><th>Level</th><th>Message</th></tr></thead>
+        <tbody id="alert_table"></tbody>
+      </table>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings" class="hidden">
+      <h1 data-i18n="settings" class="text-2xl font-bold mb-4">Settings</h1>
+      <p class="text-gray-600 dark:text-gray-300">Configure protocol endpoints (MQTT/Modbus/OPC UA) in drivers/*.py and wire them into background tasks.</p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

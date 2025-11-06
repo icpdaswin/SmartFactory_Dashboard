@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IoT Devices Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.3/dist/tailwind.min.css" rel="stylesheet">
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="flex">
+        <!-- 左側功能列 -->
+        <aside class="w-64 bg-blue-700 text-white h-screen p-4">
+            <h2 class="text-xl font-bold mb-6">Smart Factory</h2>
+            <ul>
+                <li class="mb-3"><a href="#" class="hover:text-blue-200">Dashboard</a></li>
+                <li class="mb-3"><a href="#" class="hover:text-blue-200">Devices</a></li>
+                <li class="mb-3"><a href="#" class="hover:text-blue-200">Wi-Fi</a></li>
+                <li class="mb-3"><a href="#" class="hover:text-blue-200">Settings</a></li>
+            </ul>
+        </aside>
+
+        <!-- 主畫面 -->
+        <main class="flex-1 p-6">
+            <h1 class="text-2xl font-bold mb-4">Device Overview</h1>
+
+            <table class="w-full bg-white rounded-lg shadow">
+                <thead class="bg-gray-200 text-gray-700">
+                    <tr>
+                        <th class="py-2 px-4">No</th>
+                        <th class="py-2 px-4">Device Name</th>
+                        <th class="py-2 px-4">IP Address</th>
+                        <th class="py-2 px-4">Wi-Fi</th>
+                        <th class="py-2 px-4">Connection</th>
+                        <th class="py-2 px-4">Signal Strength</th>
+                        <th class="py-2 px-4">Activity Up</th>
+                        <th class="py-2 px-4">Activity Down</th>
+                        <th class="py-2 px-4">Uptime</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in devices %}
+                    <tr class="hover:bg-blue-50 cursor-pointer" oncontextmenu="showMenu(event, {{ d.no }})" onclick="showDetail({{ d.no }})">
+                        <td class="py-2 px-4">{{ d.no }}</td>
+                        <td class="py-2 px-4">{{ d.device_name }}</td>
+                        <td class="py-2 px-4">{{ d.ip }}</td>
+                        <td class="py-2 px-4">{{ d.wifi }}</td>
+                        <td class="py-2 px-4">{{ d.connection }}</td>
+                        <td class="py-2 px-4">{{ d.signal }}%</td>
+                        <td class="py-2 px-4">{{ d.activity_up }}</td>
+                        <td class="py-2 px-4">{{ d.activity_down }}</td>
+                        <td class="py-2 px-4">{{ d.uptime }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- 右鍵選單 -->
+            <div id="contextMenu" class="hidden absolute bg-white border rounded shadow-md">
+                <ul>
+                    <li onclick="menuAction('edit')" class="px-4 py-2 hover:bg-gray-100">Edit</li>
+                    <li onclick="menuAction('delete')" class="px-4 py-2 hover:bg-gray-100">Delete</li>
+                    <li onclick="menuAction('block')" class="px-4 py-2 hover:bg-gray-100">Block</li>
+                    <li onclick="menuAction('config')" class="px-4 py-2 hover:bg-gray-100">Configure</li>
+                </ul>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
+
